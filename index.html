@@ -2375,7 +2375,7 @@ function trajet(a, b, valises) {
   if (!p || !q) return null;
   const dLat = (q.lat - p.lat) * 111.2, dLon = (q.lon - p.lon) * 111.2 * Math.cos(p.lat * Math.PI / 180);
   const km = Math.hypot(dLat, dLon) * 1.3;
-  const apied = km < (valises ? MARCHE_VALISES_KM : MARCHE_MAX_KM);
+  const apied = (etat.mode === "pied" && !valises) || km < (valises ? MARCHE_VALISES_KM : MARCHE_MAX_KM);
   const metro = Math.round(apied ? km / 4.5 * 60 : 10 + km * 2.5 + 3);
   const taxiMin = Math.round(5 + km / 18 * 60);
   const taxiEur = Math.max(8, Math.round(4.5 + km * 1.5 + taxiMin * 0.35));
@@ -2549,7 +2549,7 @@ function rendreCarnet() {
   const c = document.getElementById("carnet-contenu");
   const mode = modeTrajet();
   c.innerHTML = `<div class="mode-trajet" role="group" aria-label="Timing calculation"><span>Times calculated by</span>
-      <button type="button" data-mode="metro" aria-pressed="${mode === "metro"}">Metro + walk</button><button type="button" data-mode="taxi" aria-pressed="${mode === "taxi"}">Taxi</button></div>` + horairesHtml()
+      <button type="button" data-mode="metro" aria-pressed="${mode === "metro" && etat.mode !== "pied"}">Metro + walk</button><button type="button" data-mode="taxi" aria-pressed="${mode === "taxi"}">Taxi</button><button type="button" data-mode="pied" aria-pressed="${etat.mode === "pied"}">On foot</button></div>` + horairesHtml()
     + [JOURS[JOURS.length - 1], ...JOURS.slice(0, -1)].map(([k, v]) => {
     const items = listeJour(k);
     if (k === "ap") {
