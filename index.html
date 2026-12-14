@@ -1,3 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- App iPhone (ajouté par app-iphone/construire_app.py) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paris">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#131f2a">
+<script>
+/* Un lien « …#carnet=… » recopie le carnet (sélection + dépenses) d'un autre appareil, avant le chargement du site. */
+(function () {
+  var m = /^#carnet=([\w-]+)$/.exec(location.hash);
+  if (!m) return;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  try {
+    var b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    var octets = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+    var data = JSON.parse(new TextDecoder().decode(octets));
+    if (!data || !data.e || !Array.isArray(data.e.selection)) throw new Error("format");
+    var actuel = null;
+    try { actuel = JSON.parse(localStorage.getItem("carnet-paris-2026")); } catch (e) {}
+    var n = data.e.selection.length;
+    if (actuel && actuel.selection && actuel.selection.length > 1 &&
+        !confirm("Replace the notebook on this device with the one received (" + n + " places)?")) return;
+    localStorage.setItem("carnet-paris-2026", JSON.stringify(data.e));
+    if (data.d) localStorage.setItem("carnet-paris-2026-depenses", JSON.stringify(data.d));
+    window.__carnetImporte = n;
+  } catch (e) { window.__carnetImporte = -1; }
+})();
+</script>
 <title>Paris Notebook</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Plan your two-day stay in Paris in December 2026: pick your places, spread them from Monday 14 to Wednesday 16 December and send your notebook to your travel agent.">
@@ -100,6 +135,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .themes-nav .wrap { display: flex; align-items: center; gap: 16px; }
 .themes-nav ul { list-style: none; margin: 0; padding: 12px 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
 .themes-nav ul::-webkit-scrollbar { display: none; }
+/* Bandeau sur deux lignes (19/11, option A) : séjour en ligne 1, lieux en ligne 2 ; rien hors écran sur ordinateur */
+.themes-nav ul { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; padding: 10px 0; }
+.themes-nav li.nav-sep { flex-basis: 100%; height: 0; border-top: 1px dashed var(--ligne); margin: 2px 0 0; }
+.themes-nav li.nav-lbl { align-self: center; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--laiton); padding: 0 6px 0 2px; }
+.themes-nav .vers-billets { background: var(--laiton-vif) !important; color: #17120a !important; border-color: var(--laiton-vif) !important; font-weight: 600 !important; }
+@media (max-width: 760px) { .themes-nav ul { flex-wrap: nowrap; overflow-x: auto; } .themes-nav li.nav-sep { flex-basis: auto; width: 1px; height: auto; border-top: 0; border-left: 1px dashed var(--ligne); margin: 4px 4px; } }
+.layout section[id] { scroll-margin-top: 120px; }
+@media (max-width: 760px) { .layout section[id] { scroll-margin-top: 70px; } }
+.train-achete p.ta-code, p.ta-code { margin: 6px 0 4px !important; font: 600 1.35rem/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; color: var(--laiton-vif); word-break: break-all; user-select: all; }
+.ta-codebloc { margin: 6px 0 8px; padding: 8px 10px; border: 1px dashed rgba(214, 168, 78, .5); border-radius: 8px; }
+.ta-mini { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: .76rem; padding: 3px 9px; margin: 2px 6px 2px 0; border-radius: 6px; border: 1px solid var(--laiton); background: transparent; color: var(--encre); cursor: pointer; }
+.ta-saisie { display: flex; gap: 6px; margin: 4px 0; } .ta-saisie input { flex: 1; min-width: 0; font: 600 1rem ui-monospace, Menlo, monospace; letter-spacing: .05em; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--laiton); background: var(--carte); color: var(--encre); text-transform: uppercase; }
+.ta-fichier { margin-top: 6px; } .ta-local { display: block; color: var(--muted); font-size: .7rem; }
+.train-achete p.ta-code small, .ta-code small { word-break: normal; display: block; font: 500 .68rem/1.3 var(--f-texte); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .themes-nav a { display: block; white-space: nowrap; text-decoration: none; padding: 7px 13px; border-radius: 999px; font-size: .9rem; border: 1px solid transparent; color: var(--muted); }
 .themes-nav a:hover { color: var(--encre); border-color: var(--ligne); }
 .themes-nav a.actif { color: var(--encre); border-color: var(--laiton); }
@@ -129,6 +178,14 @@ body.vue-programme #adresses, body.vue-programme #carte { display: none; }
 /* iPhone (6/11) : la case héritait du style des champs d'heure (largeur 100 %, fond sombre) : Safari l'étirait et écrasait le libellé, un mot par ligne */
 .h-champ.h-case { flex-direction: row !important; align-items: center; justify-content: space-between; gap: 10px; }
 .h-champ.h-case > span { flex: 1 1 auto; min-width: 0; }
+.h-champ input[data-hhmm], input[data-hhmm] { width: 4.8em; text-align: center; font-variant-numeric: tabular-nums; cursor: text; }
+input[data-hhmm].hhmm-ko { border-color: #b3261e !important; background: #fde8e6 !important; }
+.etape-ordre { margin: 0 0 4px; font-size: .78rem; color: var(--laiton-vif); }
+.etape-ordre b { font-weight: 700; } .zone-chip { display: inline-block; font-size: .68rem; font-weight: 600; letter-spacing: .04em; color: var(--encre); border: 1px solid var(--laiton); border-radius: 999px; padding: 0 7px; margin-right: 2px; } .etape-ordre span { color: var(--muted); }
+.route-theme { margin: 0 0 14px; border: 1px solid var(--ligne); border-radius: 10px; background: rgba(13, 19, 26, .6); }
+.route-theme summary { cursor: pointer; padding: 10px 14px; font-size: .9rem; color: var(--encre); }
+.route-theme-carte .circ-carte { aspect-ratio: 16 / 9; min-height: 0; } .route-aide { margin: 0; padding: 8px 14px 12px; font-size: .78rem; color: var(--muted); }
+@media (max-width: 640px) { .route-theme-carte .circ-carte { aspect-ratio: 1.05; } }
 .h-champ.h-case input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; flex: 0 0 22px; width: 22px !important; max-width: 22px; height: 22px; min-width: 22px; padding: 0; margin: 0; border: 0; background: none; accent-color: var(--laiton); }
 @media print { .jours-onglets { display: none !important; } .prog-jour[hidden] { display: block !important; } }
 .prog-tete { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 2px solid var(--encre); margin-bottom: 12px; }
@@ -391,6 +448,7 @@ body.vue-depenses #adresses, body.vue-depenses #carte, body.vue-depenses #progra
 .statut.confirme { color: var(--ok); border-color: var(--ok); }
 .statut.estime { color: var(--laiton); border-color: var(--laiton); }
 .statut.verifier { color: var(--alerte); border-color: var(--alerte); }
+.dep-table b.paye { font-variant-numeric: tabular-nums; }
 .statut.reel { background: var(--encre); color: var(--papier); border-color: var(--encre); }
 .dep-transport { width: 100%; border-collapse: collapse; font-size: .86rem; margin: 6px 0 8px; }
 .dep-transport td, .dep-transport th { padding: 6px; border-bottom: 1px solid var(--ligne); text-align: left; }
@@ -840,6 +898,9 @@ body.edt-glisse, body.edt-glisse * { cursor: grabbing !important; user-select: n
 @media (max-width: 1080px) { .horaires-prog { display: block; } }
 .suppr-etape { margin-left: auto; flex: none; border: 1px solid var(--ligne); background: transparent; color: var(--muted); border-radius: 999px; width: 22px; height: 22px; padding: 0; font-size: .7rem; line-height: 1; cursor: pointer; }
 .suppr-etape:hover, .suppr-etape:focus-visible { color: #fff; background: var(--alerte); border-color: var(--alerte); }
+.pe-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pe-actions .suppr-etape.long { margin: 6px 0 0; }
+.depl-etape:hover, .depl-etape:focus-visible { background: rgba(214, 168, 78, .18) !important; border-color: var(--laiton) !important; color: var(--encre) !important; }
 .suppr-etape.long { width: auto; height: auto; padding: 4px 10px; margin: 6px 0 0; font-size: .76rem; border-radius: 6px; align-self: flex-start; }
 .annul-suppr { margin-left: 6px; border: 1px solid var(--laiton); background: transparent; color: var(--laiton-vif); border-radius: 4px; font: inherit; font-size: .8rem; padding: 1px 8px; cursor: pointer; }
 .menu-etape { position: fixed; z-index: 70; display: flex; flex-direction: column; gap: 4px; min-width: 210px; max-width: 280px; padding: 10px; background: var(--carte); border: 1px solid var(--laiton); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font-size: .86rem; }
@@ -979,6 +1040,7 @@ footer { background: rgba(8, 13, 20, .92); }
 .fiche h3.sec { font-size: 1.45rem; margin: 30px 0 12px; }
 .plan { margin: 0; position: relative; border-radius: var(--rayon); overflow: hidden; border: 1px solid var(--ligne); background: var(--zinc-clair); aspect-ratio: 16 / 10; max-width: 100%; }
 .plan img { width: 100%; height: 100%; object-fit: cover; }
+.plan .plan-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .plan .sans-plan { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--muted); font-size: .9rem;
   background-image: linear-gradient(var(--ligne) 1px, transparent 1px), linear-gradient(90deg, var(--ligne) 1px, transparent 1px); background-size: 32px 32px; }
 .plan-credit { font-size: .72rem; color: var(--muted); margin: 6px 0 0; }
@@ -1088,7 +1150,7 @@ footer { background: rgba(8, 13, 20, .92); }
     <div id="circuits-contenu"></div>
   </section>
   <section class="programme-paris booke-paris" id="booke" aria-labelledby="h-booke" hidden>
-    <div class="theme-head"><span class="num">Fixed times</span><h2 id="h-booke">Already booked</h2><p>Everything with a set day and time: tickets you have booked, the times you must be somewhere, and your own appointments (family, friends…). The itinerary is built around them.</p></div>
+    <div class="theme-head"><span class="num">Tickets</span><h2 id="h-booke">My tickets</h2><p>Your tickets and booking codes, ready to show at the entrance, then everything with a set day and time: tickets you have booked, the times you must be somewhere, and your own appointments (family, friends…). The itinerary is built around them.</p></div>
     <div class="prog-actions"><button type="button" class="btn plein" id="rdv-ouvrir">+ Add an appointment</button></div>
     <div id="rdv-form-zone"></div>
     <p class="booke-msg" id="booke-msg" role="status"></p>
@@ -1565,10 +1627,6 @@ const LIEUX = [
   { id: "p2", article: { titre: "Paris Zigzag", url: "https://www.pariszigzag.fr/sortir-paris/une-patinoire-sur-le-rooftop-des-galeries-lafayette" }, insta: "https://www.instagram.com/reel/Detr0PYsEYy/", repere: "@sortiraparis", theme: "noel", type: "Ice rink", nom: "Galeries Lafayette rooftop ice rink", arr: "9th", quartier: "Opéra", metro: "Chaussée d’Antin–La Fayette", adresse: "40 bd Haussmann, 75009",
     desc: "Right next to Printemps: combine it with a visit to the tree under the dome.", duree: 60, budget: "", prix: "", moments: ["aprem", "soir"],
     remarque: "Open from 24 November 2026. Price, end date and hours to be checked.", photo: "", motcle: "Galeries Lafayette toit patinoire", alt: "" },
-  { id: "gde", article: { titre: "Sortiraparis (Christmas markets 2026)", url: "https://www.sortiraparis.com/en/news/christmas-and-holidays/guides/321075-les-marches-de-noel-par-arrondissement-a-paris-le-programme-des-fetes-2026-2027" }, theme: "noel", type: "Christmas market", nom: "Alsatian Christmas market, Gare de l’Est", arr: "10th", quartier: "Gare de l’Est", metro: "Gare de l’Est", adresse: "Parvis de la gare de l’Est, 75010",
-    desc: "An Alsace-themed market on the station forecourt: chalets, specialities and mulled wine.", duree: 45, budget: "Free", prix: "", moments: ["midi", "aprem", "soir"],
-    remarque: "", photo: W("Paris-Gare_de_l'Est-2009.jpg"), alt: "The façade of the Gare de l’Est",
-    dec: { dates: "2 – 18 December 2026", source: "Sortiraparis", url: "https://www.sortiraparis.com/en/news/christmas-and-holidays/guides/321075-les-marches-de-noel-par-arrondissement-a-paris-le-programme-des-fetes-2026-2027" } },
   { id: "p3", article: { titre: "Sortiraparis", url: "https://www.sortiraparis.com/en/news/christmas-and-holidays/articles/353815-christmas-2026-a-504-m-ice-rink-is-set-up-at-the-christmas-market-in-la-defense" }, insta: "https://www.instagram.com/reel/Detr0PYsEYy/", repere: "@sortiraparis", theme: "noel", type: "Ice rink", nom: "Marché de Noël et patinoire de La Défense", arr: "92", quartier: "Puteaux", metro: "La Défense (RER A / ligne 1)", adresse: "Parvis de La Défense, 92800 Puteaux",
     desc: "Une vraie patinoire de glace de 504 m² au milieu des chalets du grand marché de Noël.", duree: 90, budget: "", prix: "", moments: ["aprem", "soir"],
     remarque: "Ouvert dès le 12 novembre 2026. Prix, date de fin et horaires à vérifier.", photo: W("La_Défense_Juin_2025.jpg"), alt: "Le quartier de La Défense" },
@@ -1911,7 +1969,7 @@ function rendreAdresses() {
       <div class="theme-head"><span class="num">${String(i + 1).padStart(2, "0")}</span><h2 id="h-${t.ancre}">${t.titre}</h2><p>${t.intro}</p></div>
       ${grilleTheme(t, lieux)}</section>`;
   }).join("");
-  nav.innerHTML = `<li><a href="#programme" class="vers-programme">My itinerary</a></li><li><a href="#mon-carnet" class="vers-carnet" data-ouvrir-carnet="1">📓 My notebook</a></li><li><a href="#depenses" class="vers-depenses">Expenses</a></li><li><a href="#carte" class="vers-carte">The map</a></li><li><a href="#circuits" class="vers-circuits">Walking routes</a></li><li><a href="#booke" class="vers-booke">✓ Already booked</a></li><li><a href="#autour" class="vers-autour">📍 Around me</a></li>` + ["noel", "balade", "rues", "musee", "resto", "cafe", "artisan", "shopping"].map(c => THEMES.find(t => t.cle === c)).filter(Boolean).map(t => `<li><a href="#${t.ancre}" data-ancre="${t.ancre}">${t.titre}<span class="n">${LIEUX.filter(l => l.theme === t.cle).length}</span></a></li>`).join("");
+  nav.innerHTML = `<li><a href="#booke" class="vers-booke vers-billets">🎫 My tickets</a></li><li><a href="#programme" class="vers-programme">My itinerary</a></li><li><a href="#mon-carnet" class="vers-carnet" data-ouvrir-carnet="1">📓 My notebook</a></li><li><a href="#carte" class="vers-carte">The map</a></li><li><a href="#circuits" class="vers-circuits">Walking routes</a></li><li><a href="#autour" class="vers-autour">📍 Around me</a></li><li><a href="#depenses" class="vers-depenses">Expenses</a></li><li class="nav-sep" aria-hidden="true"></li><li class="nav-lbl" aria-hidden="true">Places</li>` + ["noel", "balade", "rues", "musee", "resto", "cafe", "artisan", "shopping"].map(c => THEMES.find(t => t.cle === c)).filter(Boolean).map(t => `<li><a href="#${t.ancre}" data-ancre="${t.ancre}">${t.titre}<span class="n">${LIEUX.filter(l => l.theme === t.cle).length}</span></a></li>`).join("");
   main.querySelectorAll(".photo img").forEach(img => {
     const fig = img.closest(".photo");
     const ok = () => fig.classList.add("ok");
@@ -1922,14 +1980,86 @@ function rendreAdresses() {
 
 /* Sous-sections d'un thème (ex. les bouillons dans Restaurants). */
 const SOUS_SECTIONS = { resto: [{ cle: "bouillon", titre: "Paris bouillons", intro: "Big historic dining rooms serving French classics at low prices: a Paris institution." }] };
+/* Ordre des fiches (19/11, demande de Pierre-Yves) : dans chaque thème, le chemin le plus court qui part de l'hôtel et passe par toutes
+   les adresses (plus proche voisin puis amélioration 2-opt, distances à vol d'oiseau ×1,3 pour les rues) ; fiches sans coordonnées à la fin. */
+const ROUTES_THEMES = {};
+/* Ordre unique de tous les onglets (19/11) : grand circuit (tous lieux, depuis l’hôtel) découpé en zones ; zones choisies par Pierre-Yves : 3, puis 2, puis 6, puis le reste du circuit. Calcul : /mnt/project-files/grand-circuit/. */
+const ORDRE_GLOBAL = {"quai":0,"shak":1,"ndm":2,"l28h":3,"schap":4,"pchg":5,"chat":6,"tsj":7,"rives":8,"hdv":9,"rbar":10,"isl":11,"jsen":12,"bhv":13,"jros":14,"rtre":15,"verr":16,"se6":17,"doka":18,"pomp":19,"innoc":20,"bouq":21,"se7":22,"sama":23,"sga":24,"l23":25,"herbe":26,"hoso":27,"l16":28,"deh":29,"b1":30,"steu":31,"mtg":32,"kys":33,"phar":34,"flam":35,"ancre":36,"safado":37,"bjul":38,"se2":39,"viv":40,"indarms":41,"proy":42,"l28b":43,"l28e":44,"pneuf":45,"dau":46,"cone":47,"magots":48,"ccsa":49,"l24":50,"brep":51,"l3":52,"sgil":53,"scai":54,"se5":55,"joli":56,"janou":57,"pv":58,"jsul":59,"b2":60,"coulee":61,"l9":62,"bercy":63,"jdp":64,"pan":65,"brac":66,"b3":67,"l28d":68,"bchm":69,"nina":70,"gep":71,"bm1":72,"deb":73,"dey":74,"l28f":75,"l18":76,"l13":77,"l28c":78,"oran":79,"mimosa":80,"se1":81,"fsh":82,"vroy":83,"mbar":84,"vend":85,"ang":86,"l2":87,"grolet":88,"o1":89,"lv1":90,"p1":91,"l5":92,"prin":93,"l12":94,"p2":95,"l26":96,"jouf":97,"v1":98,"mere":99,"f1":100,"fee":101,"l6":102,"bpig":103,"antan":104,"dengo":105,"l21":106,"m6":107,"m2":108,"ls4":109,"m1":110,"sacre":111,"m7":112,"m8":113,"l15":114,"l8":115,"ls3":116,"m5":117,"m3":118,"ls1":119,"b5":120,"marcel":121,"m10":122,"bmais":123,"m11":124,"ls7":125,"m14":126,"l28j":127,"l19":128,"mandoo":129,"tio":130,"l20":131,"l13b":132,"c1":133,"pa3":134,"l4":135,"l14":136,"mont":137,"l10":138,"se3":139,"mfran":140,"l28i":141,"arc":142,"pchail":143,"l17":144,"ca1":145,"tro":146,"bir":147,"l7":148,"l11":149,"l28a":150,"b4":151,"u1":152,"bch":153,"pano":154,"bchge":155,"ejune":156};
+const ZONE_GLOBALE = {"quai":3,"shak":3,"ndm":3,"l28h":3,"schap":3,"pchg":3,"chat":3,"tsj":3,"rives":3,"hdv":3,"rbar":3,"isl":3,"jsen":3,"bhv":3,"jros":3,"rtre":3,"verr":3,"se6":3,"doka":3,"pomp":3,"innoc":3,"bouq":3,"se7":3,"sama":3,"sga":3,"l23":3,"herbe":3,"hoso":3,"l16":3,"deh":3,"b1":3,"steu":3,"mtg":3,"kys":3,"phar":3,"flam":3,"ancre":3,"safado":3,"bjul":3,"se2":2,"viv":2,"indarms":2,"proy":2,"l28b":2,"l28e":2,"pneuf":2,"dau":2,"cone":2,"magots":2,"ccsa":2,"l24":6,"brep":6,"l3":7,"sgil":8,"scai":8,"se5":8,"joli":8,"janou":8,"pv":8,"jsul":8,"b2":8,"coulee":9,"l9":10,"bercy":11,"jdp":12,"pan":13,"brac":14,"b3":14,"l28d":14,"bchm":15,"nina":15,"gep":15,"bm1":15,"deb":16,"dey":16,"l28f":16,"l18":16,"l13":16,"l28c":16,"oran":16,"mimosa":16,"se1":16,"fsh":16,"vroy":16,"mbar":16,"vend":16,"ang":16,"l2":16,"grolet":16,"o1":16,"lv1":16,"p1":16,"l5":16,"prin":16,"l12":16,"p2":16,"l26":16,"jouf":17,"v1":17,"mere":17,"f1":17,"fee":17,"l6":18,"bpig":18,"antan":18,"dengo":18,"l21":18,"m6":18,"m2":18,"ls4":18,"m1":18,"sacre":18,"m7":18,"m8":18,"l15":18,"l8":18,"ls3":18,"m5":18,"m3":18,"ls1":18,"b5":19,"marcel":20,"m10":20,"bmais":20,"m11":20,"ls7":20,"m14":20,"l28j":20,"l19":20,"mandoo":21,"tio":22,"l20":23,"l13b":23,"c1":23,"pa3":23,"l4":24,"l14":25,"mont":25,"l10":25,"se3":25,"mfran":25,"l28i":25,"arc":25,"pchail":26,"l17":26,"ca1":27,"tro":27,"bir":28,"l7":28,"l11":28,"l28a":28,"b4":29,"u1":30,"bch":1,"pano":1,"bchge":4,"ejune":5};
+const NOMS_ZONES = {"3":"Les Halles / Marais","2":"Palais-Royal / Bourse","6":"République","7":"Saint-Ambroise","8":"Marais / Bastille","9":"Bastille","10":"Gare de Lyon","11":"Bercy","12":"Jardin des Plantes","13":"Quartier latin","14":"Odéon / Saint-Germain","15":"Sèvres-Babylone / Montparnasse","16":"Opéra / Saint-Germain","17":"Grands Boulevards / Drouot","18":"Montmartre / Pigalle","19":"Jules-Joffrin","20":"Montmartre / Pigalle","21":"Europe","22":"Faubourg-Saint-Honoré","23":"Champs-Élysées / Invalides","24":"Invalides","25":"Champs-Élysées / Tour Eiffel","26":"Chaillot / Trocadéro","27":"Trocadéro","28":"Gros-Caillou / Passy","29":"Commerce","30":"Vaugirard","1":"Grands Boulevards","4":"Gare de l’Est","5":"Canal Saint-Martin"};
+function ordreCourt(lieux) {
+  try {
+    const h0 = REPERES_SPECIAUX.find(x => x.id === "exe"), dep0 = { lat: h0.lat, lon: h0.lon }, d0 = (a, b) => kmVol(a, b) * 1.3;
+    const classes = lieux.filter(l => ORDRE_GLOBAL[l.id] != null && positionDe(l.id)).sort((a, b) => ORDRE_GLOBAL[a.id] - ORDRE_GLOBAL[b.id]);
+    const autres = lieux.filter(l => !classes.includes(l));
+    if (classes.length) {
+      let total = 0; const etapes = classes.map((l, i) => { const g = positionDe(l.id), km = d0(i ? positionDe(classes[i - 1].id) : dep0, g); total += km; return { l, g, km, rang: i + 1, zone: ZONE_GLOBALE[l.id] }; });
+      const avecG = autres.filter(l => positionDe(l.id)), sans = autres.filter(l => !positionDe(l.id));
+      avecG.forEach(l => { const g = positionDe(l.id), prev = etapes.length ? etapes[etapes.length - 1].g : dep0, km = d0(prev, g); total += km; etapes.push({ l, g, km, rang: etapes.length + 1 }); });
+      return { etapes, sans, total };
+    }
+  } catch (_) {}
+  try {
+    const h = REPERES_SPECIAUX.find(x => x.id === "exe"), dep = { lat: h.lat, lon: h.lon };
+    const avec = [], sans = [];
+    lieux.forEach(l => { const g = positionDe(l.id); if (g) avec.push({ l, g }); else sans.push(l); });
+    const d = (a, b) => kmVol(a, b) * 1.3;
+    const reste = avec.slice(), chemin = []; let cur = dep;
+    while (reste.length) { let bi = 0, bd = Infinity; reste.forEach((x, i) => { const v = d(cur, x.g); if (v < bd) { bd = v; bi = i; } }); const x = reste.splice(bi, 1)[0]; chemin.push(x); cur = x.g; }
+    const P = [{ g: dep }, ...chemin]; let mieux = true, tours = 0;
+    while (mieux && tours++ < 60) { mieux = false;
+      for (let i = 1; i < P.length - 1; i++) for (let k = i + 1; k < P.length; k++) {
+        const a = P[i - 1].g, b = P[i].g, c = P[k].g, e = k + 1 < P.length ? P[k + 1].g : null;
+        const avant = d(a, b) + (e ? d(c, e) : 0), apres = d(a, c) + (e ? d(b, e) : 0);
+        if (apres < avant - 1e-6) { const r = P.slice(i, k + 1).reverse(); P.splice(i, r.length, ...r); mieux = true; } } }
+    const ordre = P.slice(1); let total = 0;
+    const etapes = ordre.map((x, i) => { const km = d(i ? ordre[i - 1].g : dep, x.g); total += km; return { l: x.l, g: x.g, km, rang: i + 1 }; });
+    return { etapes, sans, total };
+  } catch (e) { return { etapes: lieux.map((l, i) => ({ l, km: null, rang: i + 1 })), sans: [], total: 0 }; }
+}
+const distTxt = km => km < 1 ? `${Math.max(50, Math.round(km * 1000 / 50) * 50)} m` : `${km.toFixed(1)} km`;
+function carteEtape(x, prec) {
+  let h = carte(x.l);
+  try { if (x.km != null) { const min = Math.max(1, Math.round(x.km / 4.5 * 60));
+    h = h.replace('<div class="corps">', `<div class="corps"><p class="etape-ordre">${x.zone ? `<span class="zone-chip" title="${esc(NOMS_ZONES[x.zone] || "")}">Zone ${x.zone}</span> ` : ""}<b>Stop ${x.rang}</b> · ${distTxt(x.km)} from ${prec ? esc(prec.l.nom) : "your hotel"} <span>(${min} min on foot)</span></p>`); } } catch (_) {}
+  return h;
+}
+/* Carte de la fiche (26/11) : quand le lieu n'a pas de plan préparé, on dessine le quartier depuis le fond de carte (détails HD chargés tout seuls) */
+function planSvgFiche(l) {
+  try {
+    const g = positionDe(l.id), v = g && versCarte(g.lat, g.lon); if (!v) return "";
+    const W0 = FOND.nx * 256, H0 = FOND.ny * 256, x = v.x / 100 * W0, y = v.y / 100 * H0, w = 300, h = 187.5;
+    const vx = Math.max(0, Math.min(W0 - w, x - w / 2)), vy = Math.max(0, Math.min(H0 - h, y - h / 2)), u = 0.55;
+    const coul = TEINTES_CARTE[l.theme] || "#b8862d";
+    setTimeout(() => { try { majTousFondsHD(); } catch (_) {} }, 80);
+    return `<svg class="plan-svg" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of the area around ${esc(l.nom)}"><image class="fond" href="carte/paris.jpg" x="0" y="0" width="${W0}" height="${H0}" preserveAspectRatio="none"/>${svgLogement(u)}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="${coul}" opacity=".22"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="${coul}" stroke="#fff" stroke-width="2.2"/></svg>`;
+  } catch (_) { return ""; }
+}
+/* Ordre d'affichage (19/11, corrigé à la demande de Pierre-Yves) : en haut les lieux de la zone cœur (zones 3, 2, 6 du grand circuit),
+   puis tous les autres du plus proche au plus éloigné de ce cœur ; sans coordonnées à la fin. Pas d'itinéraire par onglet. */
+const ZONES_COEUR = [3, 2, 6];
+let COEUR_PTS = null;
+function coeurPts() { if (!COEUR_PTS) { COEUR_PTS = Object.keys(ZONE_GLOBALE).filter(id => ZONES_COEUR.includes(ZONE_GLOBALE[id])).map(positionDe).filter(Boolean); } return COEUR_PTS; }
+function cleAffichage(l) {
+  try { const z = ZONE_GLOBALE[l.id], g = positionDe(l.id); if (!g) return 1e9;
+    if (ZONES_COEUR.includes(z)) return ZONES_COEUR.indexOf(z) * 1000 + (ORDRE_GLOBAL[l.id] || 0) / 1000;
+    return 1e4 + Math.min(...coeurPts().map(c => kmVol(c, g))); } catch (_) { return 1e9; }
+}
+function grilleOrdonnee(cle, lieux) {
+  try {
+    const tri = lieux.map((l, i) => ({ l, k: cleAffichage(l), i })).sort((a, b) => a.k - b.k || a.i - b.i);
+    return `<div class="grille">${tri.map(x => { let h = carte(x.l); const z = ZONE_GLOBALE[x.l.id];
+      if (z) h = h.replace('<p class="kicker">', `<p class="kicker"><span class="zone-chip" title="${esc(NOMS_ZONES[z] || "")}">Zone ${z}</span> `); return h; }).join("")}</div>`;
+  } catch (e) { return `<div class="grille">${lieux.map(carte).join("")}</div>`; }
+}
 function grilleTheme(t, lieux) {
   try {
     const ss = SOUS_SECTIONS[t.cle] || [];
-    if (!ss.length) return `<div class="grille">${lieux.map(carte).join("")}</div>`;
+    if (!ss.length) return grilleOrdonnee(t.cle, lieux);
     let html = "";
-    ss.forEach(s => { const g = lieux.filter(l => l.sous === s.cle); if (g.length) html += `<div class="sous-section" id="sous-${s.cle}"><h3 class="sous-titre">${s.titre} <span class="n">${g.length}</span></h3><p class="sous-intro">${s.intro}</p><div class="grille">${g.map(carte).join("")}</div></div>`; });
+    ss.forEach(s => { const g = lieux.filter(l => l.sous === s.cle); if (g.length) html += `<div class="sous-section" id="sous-${s.cle}"><h3 class="sous-titre">${s.titre} <span class="n">${g.length}</span></h3><p class="sous-intro">${s.intro}</p>${grilleOrdonnee(t.cle + "-" + s.cle, g)}</div>`; });
     const reste = lieux.filter(l => !ss.some(s => s.cle === l.sous));
-    if (reste.length) html += `<div class="sous-section"><h3 class="sous-titre">All restaurants <span class="n">${reste.length}</span></h3><div class="grille">${reste.map(carte).join("")}</div></div>`;
+    if (reste.length) html += `<div class="sous-section"><h3 class="sous-titre">All restaurants <span class="n">${reste.length}</span></h3>${grilleOrdonnee(t.cle + "-reste", reste)}</div>`;
     return html;
   } catch (e) { return `<div class="grille">${lieux.map(carte).join("")}</div>`; }
 }
@@ -1987,14 +2117,37 @@ function rendreZone(zone, id) {
 const JOUR_COURT_F = { lun: "Mon 14 Dec", mar: "Tue 15 Dec", mer: "Wed 16 Dec" };
 function texteFixe(id) { const f = HEURES_FIXES[id]; if (!f) return ""; return `${JOUR_COURT_F[f.jour] || f.jour}, ${heure(f.debut)}${f.fin ? ` – ${heure(f.fin)}` : ""}`; }
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-const lireHeure = v => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : NaN; };
+function navH() { try { const n = document.querySelector(".themes-nav"); return Math.max(70, Math.round(n.getBoundingClientRect().height) + 12); } catch (_) { return 70; } }
+/* Saisie des heures au clavier (19/11) : « 1430 », « 14:30 », « 14h30 », « 9 » → 14:30 / 09:00 */
+function normHeure(v) {
+  v = String(v || "").trim().toLowerCase().replace(/\s+/g, "");
+  if (!v) return "";
+  let h, m, r;
+  if ((r = /^(\d{1,2})[:h.](\d{0,2})$/.exec(v))) { h = +r[1]; m = r[2] ? +r[2] : 0; if (r[2] && r[2].length === 1) m *= 10; }
+  else if ((r = /^\d{1,4}$/.exec(v))) { if (v.length <= 2) { h = +v; m = 0; } else { h = +v.slice(0, -2); m = +v.slice(-2); } }
+  else return null;
+  if (h === 24 && m === 0) h = 0;
+  if (h > 23 || m > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+const lireHeure = v => { const n = normHeure(v); const m = /^(\d{2}):(\d{2})$/.exec(n || ""); return m ? +m[1] * 60 + +m[2] : NaN; };
+try {
+  document.addEventListener("focusin", e => { const el = e.target; if (!el.matches || !el.matches("input[data-hhmm]")) return; el.dataset.avant = el.value; el.select(); setTimeout(() => { try { el.select(); } catch (_) {} }, 0); });
+  document.addEventListener("mouseup", e => { const el = e.target; if (el.matches && el.matches("input[data-hhmm]") && el.selectionStart === el.selectionEnd && el.dataset.sel !== "1") { e.preventDefault(); el.dataset.sel = "1"; el.select(); } }, true);
+  document.addEventListener("focusout", e => { const el = e.target; if (el.matches && el.matches("input[data-hhmm]")) delete el.dataset.sel; });
+  document.addEventListener("input", e => { const el = e.target; if (!el.matches || !el.matches("input[data-hhmm]")) return; const v = el.value.replace(/[^0-9:hH.]/g, ""); if (v !== el.value) el.value = v; el.classList.remove("hhmm-ko"); });
+  document.addEventListener("change", e => { const el = e.target; if (!el.matches || !el.matches("input[data-hhmm]")) return; const n = normHeure(el.value);
+    if (n === null) { e.stopImmediatePropagation(); el.value = el.dataset.avant || ""; el.classList.add("hhmm-ko"); setTimeout(() => el.classList.remove("hhmm-ko"), 1200); return; }
+    el.value = n; el.dataset.avant = n; }, true);
+  document.addEventListener("keydown", e => { const el = e.target; if (e.key !== "Enter" || !el.matches || !el.matches("input[data-hhmm]")) return; e.preventDefault(); el.blur(); }, true);
+} catch (_) {}
 // éditeur jour + heure (+ fin facultative), dans la zone d'actions d'une fiche
 function editeurHeure(id) {
   const f = HEURES_FIXES[id] || {}, j = f.jour || (JOURS_SEJOUR.includes(jourDe(id)) ? jourDe(id) : "mar");
   return `<div class="heure-ed" data-heure-zone="${id}"><p class="heure-ed-t">When must you be there?</p>
     <label>Day <select data-h-jour>${JOURS_SEJOUR.map(k => `<option value="${k}"${k === j ? " selected" : ""}>${JOUR_COURT_F[k]}</option>`).join("")}</select></label>
-    <label>At <input type="time" data-h-debut value="${hhmm(f.debut != null ? f.debut : H(10))}" step="300"></label>
-    <label>Until <input type="time" data-h-fin value="${f.fin ? hhmm(f.fin) : ""}" step="300"><small>optional</small></label>
+    <label>At <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" data-hhmm data-h-debut value="${hhmm(f.debut != null ? f.debut : H(10))}" step="300"></label>
+    <label>Until <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" data-hhmm data-h-fin value="${f.fin ? hhmm(f.fin) : ""}" step="300"><small>optional</small></label>
     <p class="heure-ed-b"><button type="button" class="btn plein" data-h-ok="${id}">Save</button>${(etat.fixes || {})[id] ? `<button type="button" class="btn" data-h-sans="${id}">No fixed time</button>` : ""}<button type="button" class="btn" data-h-annuler="${id}">Cancel</button></p>
     <p class="heure-ed-msg" role="status"></p></div>`;
 }
@@ -2153,7 +2306,7 @@ const versInput = m => { if (m == null) return ""; const v = ((Math.round(m) % 1
 const depuisInput = (s, soir) => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ""); if (!m) return null; let v = +m[1] * 60 + +m[2]; if (soir && v < H(6)) v += 1440; return v; };
 function horairesHtml() {
   try {
-    const champ = (k, c, lbl, soir) => `<label class="h-champ"><span>${lbl}</span><input type="time" step="300" min="00:00" data-horaire="${k}:${c}" value="${versInput(c === "depart" && k === "lun" ? departLundi() : horaire(k, c))}"${soir ? ' data-soir="1"' : ""}></label>`;
+    const champ = (k, c, lbl, soir) => `<label class="h-champ"><span>${lbl}</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" data-hhmm step="300" min="00:00" data-horaire="${k}:${c}" value="${versInput(c === "depart" && k === "lun" ? departLundi() : horaire(k, c))}"${soir ? ' data-soir="1"' : ""}></label>`;
     return `<div class="horaires" role="group" aria-labelledby="h-titre"><p class="h-titre" id="h-titre">Your hours <small>From what time can you leave the hotel, and when do you want to be back?</small></p>
       <div class="h-grille">
       <div class="h-jour"><b>Monday 14</b>${champ("lun", "depart", "Leave the hotel from")}${champ("lun", "retour", "Back at the hotel by", true)}<small>Earliest ${heure(departMinLundi())}, once the suitcases are dropped: add time to get changed and ready.</small></div>
@@ -2634,16 +2787,17 @@ function cafesOk(k, ids) {
     return true;
   } catch (e) { return true; }
 }
-function tient(k, ids) {
+function tient(k, ids, sansCharge) {
   if (!cafesOk(k, ids)) return false;
-  if (chargeDe(k, ids) > chargeMax(k)) return false;
+  if (!sansCharge && chargeDe(k, ids) > chargeMax(k)) return false;
   if (ids.filter(id => parId[id].theme === "resto").length > (k === "mer" ? 1 : 2)) return false;
   const sauve = etat.selection; const essai = ids.map(id => ({ ...sauve.find(s => s.id === id), day: k }));
   etat.selection = essai; const p = programme(k); etat.selection = sauve;
-  return p.fin <= JOURNEES[k].fin && !p.alertes.some(a => /after|too|more than 9|closed/i.test(a));
+  return p.fin <= JOURNEES[k].fin && !p.alertes.some(a => /after|too|more than 9|closed|plan to be back|Big detour/i.test(a));
 }
 const prioDe = x => x.prio || 0;
 const DETOUR_MAX_KM = 1.2; // environ un quart d'heure de marche en plus
+const signatureSelection = () => etat.selection.map(x => x.id + (x.reserve ? "*" : "") + ":" + (niveauDe(x) || "") + ":" + (x.jours || []).join("")).sort().join("|");
 function organiser() {
   const sel = etat.selection;
   const jours = { lun: [], mar: [], mer: [] }, nonPlaces = [];
@@ -2674,12 +2828,28 @@ function organiser() {
     } catch (e) { meilleur = null; }
     if (meilleur) jours[meilleur.k].push(x.id); else horsRoute.push(x.id);
   });
+  // 26/11 : on bouche les trous. Ce qui reste (« Nice to have » d'abord, puis « If on the way ») va là où il reste
+  // vraiment du temps dans la journée, au plus près des étapes déjà prévues, sans plafond de charge.
+  try {
+    const restants = sel.filter(x => nonPlaces.includes(x.id) || horsRoute.includes(x.id))
+      .sort((a, b) => rangDe(b) - rangDe(a) || prioDe(b) - prioDe(a) || dureeDe(a.id) - dureeDe(b.id));
+    restants.forEach(x => {
+      const p = point(x.id);
+      const options = joursPossibles(x).map(k => ({ k, d: p ? Math.min(...centre(jours[k]).map(q => Math.hypot(p.lat - q.lat, (p.lon - q.lon) * 0.66) * 111)) : 3 }))
+        .sort((a, b) => a.d - b.d);
+      const choix = options.find(o => tient(o.k, ordonnerJour(o.k, [...jours[o.k], x.id]), true));
+      if (!choix) return;
+      jours[choix.k].push(x.id);
+      [nonPlaces, horsRoute].forEach(t => { const i = t.indexOf(x.id); if (i >= 0) t.splice(i, 1); });
+    });
+  } catch (e) {}
   const nouvelle = [];
   JOURS_SEJOUR.forEach(k => ordonnerJour(k, jours[k]).forEach(id => nouvelle.push({ ...sel.find(s => s.id === id), day: k })));
   JOURS_SEJOUR.forEach(k => jours[k].forEach(id => { const y = nouvelle.find(s => s.id === id); if (y) delete y.horsRoute; }));
   sel.filter(x => !HEURES_FIXES[x.id] && (x.reserve || nonPlaces.includes(x.id))).forEach(x => { const y = { ...x, day: "ap" }; delete y.horsRoute; nouvelle.push(y); });
   sel.filter(x => horsRoute.includes(x.id)).forEach(x => nouvelle.push({ ...x, day: "ap", horsRoute: true }));
   etat.selection = nouvelle;
+  etat.sigOrganise = signatureSelection();
   // un duel : l'adresse qui ne tient pas, contre la moins prioritaire déjà placée sur un de ses jours
   etat.duel = null;
   // on ne propose que des duels utiles : retirer l'autre adresse doit vraiment faire de la place
@@ -3032,9 +3202,9 @@ function ouvrirFiche(id) {
     ${autourHtml(l.id, "Nearby")}
     <h3 class="sec">Map</h3>
     <figure class="plan">
-      ${v.plan ? `<img src="${esc(v.plan)}" alt="Map of the area around ${esc(l.nom)}, the place is marked in the centre">` : `<div class="sans-plan">Detailed map available through the links below.<br>${esc(l.adresse)}</div>`}
+      ${v.plan ? `<img src="${esc(v.plan)}" alt="Map of the area around ${esc(l.nom)}, the place is marked in the centre">` : (planSvgFiche(l) || `<div class="sans-plan">Detailed map available through the links below.<br>${esc(l.adresse)}</div>`)}
     </figure>
-    ${v.plan ? `<p class="plan-credit">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>` : ""}
+    ${v.plan || positionDe(l.id) ? `<p class="plan-credit">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>` : ""}
     <div class="liens">
       <a href="https://www.google.com/maps/search/?api=1&query=${v.lat ? dest : q}" target="_blank" rel="noopener">Open in Google Maps</a>
       <a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent("Gare Montparnasse, Paris")}&destination=${dest}&travelmode=transit" target="_blank" rel="noopener">Directions from Montparnasse</a>
@@ -3645,41 +3815,41 @@ function afficherVue() {
   document.body.classList.toggle("vue-depenses", dep);
   document.getElementById("depenses").hidden = !dep;
   document.querySelector(".vers-depenses")?.classList.toggle("actif", dep);
-  if (dep) { rendreDepenses(); window.scrollTo({ top: document.getElementById("depenses").getBoundingClientRect().top + scrollY - 70 }); }
+  if (dep) { rendreDepenses(); window.scrollTo({ top: document.getElementById("depenses").getBoundingClientRect().top + scrollY - navH() }); }
   const circ = h === "#circuits";
   try {
     document.body.classList.toggle("vue-circuits", circ);
     document.getElementById("circuits").hidden = !circ;
     document.querySelector(".vers-circuits")?.classList.toggle("actif", circ);
-    if (circ) { rendreCircuits(); window.scrollTo({ top: document.getElementById("circuits").getBoundingClientRect().top + scrollY - 70 }); }
+    if (circ) { rendreCircuits(); window.scrollTo({ top: document.getElementById("circuits").getBoundingClientRect().top + scrollY - navH() }); }
   } catch (e) { try { console.warn("Circuits :", e); } catch (_) {} }
   const bk = h === "#booke";
   try {
     document.body.classList.toggle("vue-booke", bk);
     document.getElementById("booke").hidden = !bk;
     document.querySelector(".vers-booke")?.classList.toggle("actif", bk);
-    if (bk) { rendreBooke(); window.scrollTo({ top: document.getElementById("booke").getBoundingClientRect().top + scrollY - 70 }); }
+    if (bk) { rendreBooke(); window.scrollTo({ top: document.getElementById("booke").getBoundingClientRect().top + scrollY - navH() }); }
   } catch (e) { try { console.warn("Booké :", e); } catch (_) {} }
   const aut = h === "#autour";
   try {
     document.body.classList.toggle("vue-autour", aut);
     document.getElementById("autour").hidden = !aut;
     document.querySelector(".vers-autour")?.classList.toggle("actif", aut);
-    if (aut) { rendreAutour(); window.scrollTo({ top: document.getElementById("autour").getBoundingClientRect().top + scrollY - 70 }); }
+    if (aut) { rendreAutour(); window.scrollTo({ top: document.getElementById("autour").getBoundingClientRect().top + scrollY - navH() }); }
   } catch (e) { try { console.warn("Autour :", e); } catch (_) {} }
   const mardi = h === "#mardi";
   try {
     document.body.classList.toggle("vue-mardi", mardi);
     document.getElementById("mardi").hidden = !mardi;
     document.querySelector(".vers-mardi")?.classList.toggle("actif", mardi);
-    if (mardi) { rendreMardi(); rendreCarnet(); window.scrollTo({ top: document.getElementById("mardi").getBoundingClientRect().top + scrollY - 70 }); }
+    if (mardi) { rendreMardi(); rendreCarnet(); window.scrollTo({ top: document.getElementById("mardi").getBoundingClientRect().top + scrollY - navH() }); }
   } catch (e) { try { console.warn("Mardi :", e); } catch (_) {} }
   const prog = h === "#programme";
   document.body.classList.toggle("vue-programme", prog);
   document.getElementById("programme").hidden = !prog;
   try { if (!prog) document.getElementById("edt-plein").hidden = true; } catch (_) {}
   document.querySelector(".vers-programme")?.classList.toggle("actif", prog);
-  if (prog) { rendreProgramme(); window.scrollTo({ top: document.getElementById("programme").getBoundingClientRect().top + scrollY - 70 }); }
+  if (prog) { rendreProgramme(); window.scrollTo({ top: document.getElementById("programme").getBoundingClientRect().top + scrollY - navH() }); }
   const carte = h === "#carte";
   const avant = document.body.classList.contains("vue-carte"), avantProg = !prog && !dep && !circ && !mardi && !aut && !bk && document.body.dataset.etaitProg === "1";
   document.body.dataset.etaitProg = prog || dep || circ || mardi || aut || bk ? "1" : "";
@@ -3699,7 +3869,7 @@ function filtrerTheme(h) {
   if (t) themeCourant = t.cle;
   document.querySelectorAll("#adresses .theme").forEach(s => { s.hidden = s.dataset.theme !== themeCourant; });
   document.querySelectorAll(".themes-nav a[data-ancre]").forEach(a => a.classList.toggle("actif", a.dataset.ancre === (THEMES.find(x => x.cle === themeCourant) || {}).ancre));
-  if (t) { const s = document.getElementById(t.ancre); if (s) window.scrollTo({ top: document.getElementById("adresses").getBoundingClientRect().top + scrollY - 70 }); }
+  if (t) { const s = document.getElementById(t.ancre); if (s) window.scrollTo({ top: document.getElementById("adresses").getBoundingClientRect().top + scrollY - navH() }); }
 }
 
 /* ---------- Vue « Christmas Tuesday » (demande du 3/11) ----------
@@ -3940,18 +4110,52 @@ const TRAINS_ACHETES = [
   { jour: "lun", quand: "Mon 14 Dec, 1:30 pm → 2:58 pm", titre: "OUIGO 7612 Rennes → Paris-Montparnasse", detail: "Out · direct, 1 h 28 · 2 adults, Essentiel fare · luggage: 2 handbags + 2 cabin bags included, plus 1 extra bag (€5) · coach and seats: shown on the e-ticket" },
   { jour: "mer", quand: "Wed 16 Dec, 3:44 pm → 5:17 pm", titre: "OUIGO 7603 Paris-Montparnasse → Rennes", detail: "Back · direct, 1 h 33 · 2 adults, Essentiel fare · luggage: 2 handbags + 2 cabin bags included, plus a folded bike in a cover (€5) · coach and seats: shown on the e-ticket" }
 ];
+/* Codes de réservation et billets (19/11) : sur le site privé, codes préremplis ; dans l'app publique, CODES_DEFAUT est vidé à la construction
+   et Pierre-Yves les saisit une fois sur son téléphone (localStorage). Billets PDF/photo gardés sur l'appareil (IndexedDB), jamais publiés. */
+const CODES_DEFAUT = /*CODES*/{}/*FIN-CODES*/;
+const CLE_CODES = "carnet-paris-2026-codes";
+function codesLus() { try { return JSON.parse(localStorage.getItem(CLE_CODES)) || {}; } catch (_) { return {}; } }
+function codeDe(cle) { const c = codesLus(); return typeof c[cle] === "string" ? c[cle] : (CODES_DEFAUT[cle] || ""); }
+function codeHtml(cle, lbl) {
+  try {
+    const v = codeDe(cle);
+    const code = v ? `<p class="ta-code"><small>${esc(lbl)}</small>${esc(v)}</p><button type="button" class="ta-mini" data-code-ed="${cle}">✏️ Change</button>`
+      : `<p class="ta-code ta-vide"><small>${esc(lbl)}</small></p><label class="ta-saisie"><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type your code once" data-code-in="${cle}"><button type="button" class="ta-mini" data-code-ok="${cle}">Save</button></label>`;
+    return `<div class="ta-codebloc" data-codebloc="${cle}">${code}<div class="ta-fichier" data-billet="${cle}"><button type="button" class="ta-mini" data-billet-voir="${cle}" hidden>📄 Open my ticket</button><label class="ta-mini">📎 <span data-billet-lbl="${cle}">Add the ticket (PDF or photo)</span><input type="file" accept="application/pdf,image/*" data-billet-fichier="${cle}" hidden></label><small class="ta-local">Kept on this device only.</small></div></div>`;
+  } catch (_) { return ""; }
+}
+function codeEnregistrer(cle, v) { try { const c = codesLus(); c[cle] = String(v || "").trim().toUpperCase(); localStorage.setItem(CLE_CODES, JSON.stringify(c)); } catch (_) {} try { rendreBooke(); } catch (_) {} }
+const BILLETS_DB = { ouvrir() { return new Promise((ok, ko) => { try { const r = indexedDB.open("carnet-paris-billets", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
+  async lire(cle) { const db = await this.ouvrir(); return new Promise(ok => { try { const q = db.transaction("f").objectStore("f").get(cle); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (_) { ok(null); } }); },
+  async ecrire(cle, f) { const db = await this.ouvrir(); return new Promise((ok, ko) => { try { const t = db.transaction("f", "readwrite"); t.objectStore("f").put({ blob: f, nom: f.name, type: f.type }, cle); t.oncomplete = ok; t.onerror = () => ko(t.error); } catch (e) { ko(e); } }); } };
+async function billetsAfficher() {
+  try { for (const el of document.querySelectorAll("[data-billet-voir]")) { const cle = el.dataset.billetVoir, f = await BILLETS_DB.lire(cle); el.hidden = !f; const l = document.querySelector(`[data-billet-lbl="${cle}"]`); if (l) l.textContent = f ? "Replace" : "Add the ticket (PDF or photo)"; } } catch (_) {}
+}
+try {
+  document.addEventListener("click", async e => {
+    const ed = e.target.closest && e.target.closest("[data-code-ed]");
+    if (ed) { const b = ed.closest(".ta-codebloc"), cle = ed.dataset.codeEd; b.querySelector(".ta-code").insertAdjacentHTML("afterend", `<label class="ta-saisie"><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(codeDe(cle))}" data-code-in="${cle}"><button type="button" class="ta-mini" data-code-ok="${cle}">Save</button></label>`); ed.remove(); const i = b.querySelector("[data-code-in]"); i.focus(); i.select(); return; }
+    const ok = e.target.closest && e.target.closest("[data-code-ok]");
+    if (ok) { const i = ok.closest(".ta-codebloc").querySelector("[data-code-in]"); codeEnregistrer(ok.dataset.codeOk, i.value); return; }
+    const voir = e.target.closest && e.target.closest("[data-billet-voir]");
+    if (voir) { const f = await BILLETS_DB.lire(voir.dataset.billetVoir); if (!f) return; const u = URL.createObjectURL(f.blob); const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+  });
+  document.addEventListener("keydown", e => { const i = e.target; if (e.key === "Enter" && i.matches && i.matches("[data-code-in]")) { e.preventDefault(); codeEnregistrer(i.dataset.codeIn, i.value); } });
+  document.addEventListener("change", async e => { const i = e.target; if (!i.matches || !i.matches("[data-billet-fichier]") || !i.files || !i.files[0]) return; try { await BILLETS_DB.ecrire(i.dataset.billetFichier, i.files[0]); } catch (_) {} billetsAfficher(); });
+} catch (_) {}
 function trainsBookeHtml() {
-  return `<h3 class="booke-jour">Trains <small class="booke-paye">bought · €142 for the two of you, out and back</small></h3><div class="booke-trains">${TRAINS_ACHETES.map(t => `<article class="train-achete"><p class="ta-quand">🚄 ${t.quand}</p><h4>${t.titre}</h4><p>${t.detail}</p><p class="ta-ok">✓ Tickets bought</p></article>`).join("")}<article class="train-achete ta-ref"><p class="ta-quand">🎫 Your tickets</p><h4>Booking: see the SNCF Connect app</h4><p>The e-tickets arrive by email 4 days before departure (around Thu 10 Dec), also in the SNCF Connect app, “Mon Voyage”. Not printable at the station.</p><p>Boarding opens 30 min before departure and closes 5 min before: be on the platform by 1:25 pm on Monday and 3:39 pm on Wednesday. ID required for both of you.</p><p>Non-refundable; exchange online up to 30 min before departure (max €19 per trip and person, plus any fare difference).</p></article></div>` + `<h3 class="booke-jour">Hotel <small class="booke-paye">booked · €307.78 for the two nights, tourist tax included</small></h3><div class="booke-trains"><article class="train-achete"><p class="ta-quand">🏨 Mon 14 Dec from 3 pm → Wed 16 Dec by noon</p><h4>Maison Axel Opéra Paris ★★★</h4><p>15 rue de Montyon, 75009 (Grands Boulevards) · 2 adults, 2 nights, 1 room. Metro Grands Boulevards (lines 8, 9), about 5 min on foot.</p><p>Booking.com (number in the Booking.com app) · hotel phone <a href="tel:+33147709270">+33 1 47 70 92 70</a>. €285.66 + tourist tax €22.12; Booking charges the card automatically. Luggage storage before check-in or after check-out: to be asked.</p><p class="ta-ok">✓ Booked</p></article></div>` + `<h3 class="booke-jour">Grand Palais ice rink <small class="booke-paye">bought · €78 for the two of you</small></h3><div class="booke-trains"><article class="train-achete"><p class="ta-quand">⛸️ Mon 14 Dec, 9 pm → 2 am</p><h4>Le Grand Palais de Glace · night session</h4><p>2 “Billet nocturne” tickets (€39 each), order C5733E2475677O539229. Grand Palais, 3 av. du Général-Eisenhower (8th).</p><p>Tickets: the PDF attached to the Weezevent email of 12 Nov (“2 tickets”). Gloves required; no food or drink; no exchange or refund.</p><p class="ta-ok">✓ Tickets bought</p></article></div>`;
+  return `<h3 class="booke-jour">Trains <small class="booke-paye">bought · €142 for the two of you, out and back</small></h3><div class="booke-trains">${TRAINS_ACHETES.map(t => `<article class="train-achete"><p class="ta-quand">🚄 ${t.quand}</p><h4>${t.titre}</h4><p>${t.detail}</p><p class="ta-ok">✓ Tickets bought</p></article>`).join("")}<article class="train-achete ta-ref"><p class="ta-quand">🎫 Your tickets</p><h4>OUIGO trains, out and back</h4>${codeHtml("sncf", "OUIGO booking reference · name Hors")}<p>The e-tickets arrive by email 4 days before departure (around Thu 10 Dec), also in the SNCF Connect app, “Mon Voyage”. Not printable at the station.</p><p>Boarding opens 30 min before departure and closes 5 min before: be on the platform by 1:25 pm on Monday and 3:39 pm on Wednesday. ID required for both of you.</p><p>Non-refundable; exchange online up to 30 min before departure (max €19 per trip and person, plus any fare difference).</p></article></div>` + `<h3 class="booke-jour">Hotel <small class="booke-paye">booked · €307.78 for the two nights, tourist tax included</small></h3><div class="booke-trains"><article class="train-achete"><p class="ta-quand">🏨 Mon 14 Dec from 3 pm → Wed 16 Dec by noon</p><h4>Maison Axel Opéra Paris ★★★</h4>${codeHtml("booking", "Booking.com reservation no.")}<p>15 rue de Montyon, 75009 (Grands Boulevards) · 2 adults, 2 nights, 1 room. Metro Grands Boulevards (lines 8, 9), about 5 min on foot.</p><p>Hotel phone <a href="tel:+33147709270">+33 1 47 70 92 70</a>. €285.66 + tourist tax €22.12; Booking charges the card automatically. Luggage storage before check-in or after check-out: to be asked.</p><p class="ta-ok">✓ Booked</p></article></div>` + `<h3 class="booke-jour">Grand Palais ice rink <small class="booke-paye">bought · €78 for the two of you</small></h3><div class="booke-trains"><article class="train-achete"><p class="ta-quand">⛸️ Mon 14 Dec, 9 pm → 2 am</p><h4>Le Grand Palais de Glace · night session</h4>${codeHtml("weez", "Weezevent order no.")}<p>2 “Billet nocturne” tickets (€39 each). Grand Palais, 3 av. du Général-Eisenhower (8th).</p><p>Tickets: the PDF attached to the Weezevent email of 12 Nov (“2 tickets”). Gloves required; no food or drink; no exchange or refund.</p><p class="ta-ok">✓ Tickets bought</p></article></div>`;
 }
 function rendreBooke() {
   const zone = document.getElementById("booke-contenu"); if (!zone) return;
   const ids = Object.keys(HEURES_FIXES).filter(id => parId[id] && etat.selection.some(s => s.id === id)).sort((a, b) => JOURS_SEJOUR.indexOf(HEURES_FIXES[a].jour) - JOURS_SEJOUR.indexOf(HEURES_FIXES[b].jour) || HEURES_FIXES[a].debut - HEURES_FIXES[b].debut);
-  if (!ids.length) { zone.innerHTML = trainsBookeHtml() + `<div class="booke-vide"><p><b>Nothing booked yet.</b></p><p>On any activity, press “🕒 Already booked / I must be there at…” to give its day and time, or add your own appointment above.</p></div>`; return; }
+  if (!ids.length) { setTimeout(billetsAfficher, 0); zone.innerHTML = trainsBookeHtml() + `<div class="booke-vide"><p><b>Nothing booked yet.</b></p><p>On any activity, press “🕒 Already booked / I must be there at…” to give its day and time, or add your own appointment above.</p></div>`; return; }
   zone.innerHTML = trainsBookeHtml() + JOURS_SEJOUR.map(k => { const du = ids.filter(id => HEURES_FIXES[id].jour === k); if (!du.length) return "";
     return `<h3 class="booke-jour">${JOURNEES[k].titre}</h3><div class="grille">${du.map(id => { let h = ""; try { h = carte(parId[id]); } catch (_) { h = `<article class="lieu"><div class="corps"><h3>${esc(parId[id].nom)}</h3><div class="actions" data-actions="${id}"></div></div></article>`; }
       return h.replace(`<span class="badge-prog" data-prog-badge="${id}" hidden></span>`, `<span class="bandeau-fixe">🕒 ${esc(texteFixe(id))}</span>`); }).join("")}</div>`; }).join("");
   zone.querySelectorAll(".photo img").forEach(img => { const fig = img.closest(".photo"); const ok = () => fig.classList.add("ok"); const ko = () => img.remove(); if (img.complete && img.naturalWidth) ok(); else { img.addEventListener("load", ok); img.addEventListener("error", ko); } });
   ids.forEach(id => { zone.querySelectorAll(`[data-actions="${id}"]`).forEach(z => { try { rendreZone(z, id); } catch (_) {} }); });
+  billetsAfficher();
 }
 const RDV_F = { pin: null };
 function rdvCarteHtml() {
@@ -3968,7 +4172,7 @@ function rendreFormRdv() {
       <label>What <input name="nom" required maxlength="80" placeholder="e.g. Lunch with the family"></label>
       <label>Address <input name="adresse" maxlength="160" placeholder="e.g. 12 rue de Bretagne, 75003 Paris"></label>
       <div class="prog-actions" style="margin:0"><button type="button" class="btn" id="rdv-chercher">Find this address on the map</button></div>
-      <div class="ligne"><label>Day <select name="jour">${JOURS_SEJOUR.map(k => `<option value="${k}"${k === "mar" ? " selected" : ""}>${JOUR_COURT_F[k]}</option>`).join("")}</select></label><label>From <input type="time" name="debut" value="12:30" step="300" required></label><label>To <input type="time" name="fin" value="14:30" step="300"></label></div>
+      <div class="ligne"><label>Day <select name="jour">${JOURS_SEJOUR.map(k => `<option value="${k}"${k === "mar" ? " selected" : ""}>${JOUR_COURT_F[k]}</option>`).join("")}</select></label><label>From <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" data-hhmm name="debut" value="12:30" step="300" required></label><label>To <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" data-hhmm name="fin" value="14:30" step="300"></label></div>
       <label>Note <input name="note" maxlength="200" placeholder="optional: code, phone, who…"></label>
       <p class="heure-ed-b"><button type="submit" class="btn plein">Add the appointment</button><button type="button" class="btn" id="rdv-fermer">Cancel</button></p>
       <p class="rdv-msg" id="rdv-msg" role="status"></p></div>
@@ -4106,7 +4310,7 @@ try { (function () {
   window.addEventListener("hashchange", () => setTimeout(auto, 50)); setTimeout(auto, 600);
 })(); } catch (err) {}
 window.addEventListener("hashchange", afficherVue);
-document.addEventListener("click", e => { try { const a = e.target.closest("[data-vue-lien]"); if (a) setTimeout(() => { const s = document.getElementById("emploi-du-temps"); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + scrollY - 80 }); }, 250); } catch (_) {} }, true);
+document.addEventListener("click", e => { try { const a = e.target.closest("[data-vue-lien]"); if (a) setTimeout(() => { const s = document.getElementById("emploi-du-temps"); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + scrollY - navH() }); }, 250); } catch (_) {} }, true);
 
 /* =====================================================================
    MON PROGRAMME — présentation jour par jour du programme organisé,
@@ -4453,12 +4657,31 @@ function annulerSuppr() {
   } catch (e) {}
 }
 let menuOuvertA = 0;
+/* 26/11 : déplacer une étape vers un autre jour (le lieu reste dans le carnet, bloqué sur ce jour) */
+const autresJours = (id, k) => { try { const x = etat.selection.find(s => s.id === id); if (!x || HEURES_FIXES[id]) return []; return joursPossibles({ ...x, jours: [] }).filter(d => d !== k); } catch (e) { return []; } };
+const boutonsDeplacer = (id, k, cls) => autresJours(id, k).map(d => `<button type="button" class="${cls}" data-deplacer-etape="${id}" data-de="${k}" data-vers="${d}">→ Move to ${JOUR_COURT[d]}</button>`).join("");
+function deplacerEtape(id, de, vers) {
+  try {
+    const x = etat.selection.find(s => s.id === id); if (!x || HEURES_FIXES[id]) return;
+    fermerMenuEtape();
+    annulSuppr = { sel: JSON.parse(JSON.stringify(etat.selection)), id, k: de };
+    x.day = vers; x.jours = [vers]; x.reserve = false; delete x.horsRoute;
+    const i = etat.selection.indexOf(x); etat.selection.splice(i, 1); etat.selection.push(x);
+    try { reordonnerJour(de); reordonnerJour(vers); } catch (e) {}
+    etat.sigOrganise = signatureSelection();
+    etat.duel = null; const sy = scrollY; sauver(); try { rendreActions(id); } catch (e) {}
+    itinCalme = de; rendreCarnet(); if (!document.body.classList.contains("vue-programme")) rendreProgramme();
+    window.scrollTo(0, sy);
+    const m = document.querySelector(`#programme-contenu .itin[data-itin="${de}"] .itin-msg`);
+    if (m) m.innerHTML = `${esc(parId[id].nom)} moved to ${JOUR_COURT[vers]}. New route proposed, times recalculated. <button type="button" class="annul-suppr" data-annul-suppr="1">Undo</button>`;
+  } catch (e) {}
+}
 function fermerMenuEtape() { try { document.querySelectorAll(".menu-etape").forEach(x => x.remove()); } catch (e) {} }
 function menuEtape(id, k, x, y) {
   fermerMenuEtape(); if (!parId[id]) return;
   try { cacherApercuSvg(); } catch (_) {}
   const m = document.createElement("div"); m.className = "menu-etape"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", parId[id].nom);
-  m.innerHTML = `<b>${esc(parId[id].nom)}</b><button type="button" data-fiche="${id}">See the page</button>${HEURES_FIXES[id] ? "" : `<button type="button" class="suppr" data-suppr-etape="${id}" data-jour="${k}">✕ Remove from the itinerary</button>`}<button type="button" class="ferme" data-ferme-menu="1">Cancel</button>`;
+  m.innerHTML = `<b>${esc(parId[id].nom)}</b><button type="button" data-fiche="${id}">See the page</button>${HEURES_FIXES[id] ? "" : `${boutonsDeplacer(id, k, "")}<button type="button" class="suppr" data-suppr-etape="${id}" data-jour="${k}">✕ Remove from the itinerary</button>`}<button type="button" class="ferme" data-ferme-menu="1">Cancel</button>`;
   document.body.appendChild(m); menuOuvertA = Date.now();
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x + 10)) + "px";
@@ -4466,13 +4689,14 @@ function menuEtape(id, k, x, y) {
 }
 document.addEventListener("click", e => {
   try {
-    const b = e.target.closest && e.target.closest("[data-suppr-etape], [data-annul-suppr], [data-ferme-menu]");
+    const b = e.target.closest && e.target.closest("[data-suppr-etape], [data-deplacer-etape], [data-annul-suppr], [data-ferme-menu]");
     if (!b) { const dans = e.target.closest && e.target.closest(".menu-etape");
       if (dans) { if (e.target.closest("[data-fiche]")) setTimeout(fermerMenuEtape, 0); }
       else if (Date.now() - menuOuvertA > 350) fermerMenuEtape();
       return; }
     e.preventDefault(); e.stopPropagation();
-    if (b.dataset.supprEtape) supprimerEtape(b.dataset.supprEtape, b.dataset.jour);
+    if (b.dataset.deplacerEtape) deplacerEtape(b.dataset.deplacerEtape, b.dataset.de, b.dataset.vers);
+    else if (b.dataset.supprEtape) supprimerEtape(b.dataset.supprEtape, b.dataset.jour);
     else if (b.dataset.annulSuppr) annulerSuppr();
     else fermerMenuEtape();
   } catch (err) {}
@@ -4629,12 +4853,17 @@ function choisirJourProg(k) {
   etat.jourProg = k; sauver();
   document.querySelectorAll("[data-jour-onglet]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.jourOnglet === k)));
   JOURS_SEJOUR.forEach(d => { const s = document.getElementById("prog-" + d); if (s) s.hidden = d !== k; });
-  try { const o = document.querySelector(".jours-onglets"); if (o && o.getBoundingClientRect().top < 0) window.scrollTo({ top: o.getBoundingClientRect().top + scrollY - 80, behavior: "instant" }); } catch (e) {}
+  try { const o = document.querySelector(".jours-onglets"); if (o && o.getBoundingClientRect().top < 0) window.scrollTo({ top: o.getBoundingClientRect().top + scrollY - navH(), behavior: "instant" }); } catch (e) {}
 }
 function rendreProgramme() {
   const zone = document.getElementById("programme-contenu");
-  const prevus = etat.selection.filter(x => x.day !== "ap" && !HEURES_FIXES[x.id]).length;
-  const videHtml = prevus ? "" : `<div class="prog-vide"><p>No places chosen yet: here are already the trains, the journeys between Montparnasse and the hotel, and the fixed times.</p><p>Add places, tick their possible days, then click “Organise my itinerary” in the notebook.</p><a class="btn" href="#restaurants">Choose places</a></div>`;
+  let prevus = etat.selection.filter(x => x.day !== "ap" && !HEURES_FIXES[x.id]).length;
+  // 26/11 : des lieux choisis mais pas encore répartis sur les jours → on les répartit tout de suite au lieu d'afficher « rien de choisi »
+  const enAttente = () => etat.selection.filter(x => x.day === "ap" && !HEURES_FIXES[x.id]);
+  if (enAttente().some(x => !x.reserve) && etat.sigOrganise !== signatureSelection()) { try { organiser(); sauver(); rendreCarnet(); } catch (_) {} prevus = etat.selection.filter(x => x.day !== "ap" && !HEURES_FIXES[x.id]).length; }
+  if (!prevus && enAttente().length) { try { organiser(); sauver(); rendreCarnet(); } catch (_) {} prevus = etat.selection.filter(x => x.day !== "ap" && !HEURES_FIXES[x.id]).length; }
+  const nAtt = enAttente().length;
+  const videHtml = prevus ? "" : nAtt ? `<div class="prog-vide"><p><b>You have chosen ${nAtt} place${nAtt > 1 ? "s" : ""}, but none fits on a day yet.</b></p><p>Places marked “If on the way” are only added near the route of a day that already has other places, and places kept “in reserve” wait for a free slot. Mark at least one place “Must-do” or “Nice to have”, then press “Rearrange with my choices” above.</p></div>` : `<div class="prog-vide"><p>No places chosen yet: here are already the trains, the journeys between Montparnasse and the hotel, and the fixed times.</p><p>Add places, tick their possible days, then press “Rearrange with my choices” above.</p><a class="btn" href="#restaurants">Choose places</a></div>`;
   const mode = modeTrajet() === "taxi" ? "by taxi" : "by metro and on foot";
   const reserve = etat.selection.filter(x => x.day === "ap" && x.reserve);
   zone.innerHTML = videHtml + duelHtml() + `<p class="prog-intro">Times calculated ${mode}, visit lengths included. Tap a stop to open its page; under each stop, the places from the list a few minutes’ walk away, in case you change your mind on the spot.</p>`
@@ -4657,7 +4886,7 @@ function rendreProgramme() {
               <div class="pe-corps">
                 <p class="kicker">${esc(l.type)} · ${esc(l.quartier)} · ${esc(l.arr)}</p>
                 <h4><button type="button" data-fiche="${l.id}">${esc(l.nom)}</button>${e.fixe ? ` <span class="pe-badge">session booked</span>` : ""}${badgeNiveau(etat.selection.find(s => s.id === l.id))}${badgeVue(l.id)}</h4>
-                ${!e.fixe && !HEURES_FIXES[l.id] ? `<button type="button" class="suppr-etape long" data-suppr-etape="${l.id}" data-jour="${k}">✕ Remove this stop</button>` : ""}
+                ${!e.fixe && !HEURES_FIXES[l.id] ? `<span class="pe-actions">${boutonsDeplacer(l.id, k, "suppr-etape long depl-etape")}<button type="button" class="suppr-etape long" data-suppr-etape="${l.id}" data-jour="${k}">✕ Remove this stop</button></span>` : ""}
                 <p class="pe-desc">${esc(l.desc)}</p>
                 <p class="pe-pratique"><span class="metro-m" aria-hidden="true">M</span> ${esc(l.metro)} · ${esc(l.adresse)}${l.remarque ? `<br>${esc(l.remarque)}` : ""}</p>
               </div>
@@ -4713,7 +4942,7 @@ function transportJourHtml(k) {
    lieux visités. Données gardées sur votre compte (si disponible) et dans ce navigateur.
    ===================================================================== */
 const CATS_DEP = ["Trains", "Accommodation", "Transport in Paris", "Restaurants and cafés", "Activities and visits", "Shopping", "Other"];
-const STATUTS = { confirme: "confirmed", estime: "estimated", verifier: "to be checked", reel: "actual" };
+const STATUTS = { confirme: "confirmed", estime: "estimated", verifier: "to be checked", reel: "paid" };
 const DATES_SEJOUR = { lun: "2026-12-14", mar: "2026-12-15", mer: "2026-12-16" };
 function prixLieu(l) {
   const txt = (l.prix || "").trim(), b = (l.budget || "").trim();
@@ -4729,8 +4958,8 @@ function prixLieu(l) {
 function lignesBudget() {
   const L = [];
   // billets achetés le 18/11 : 142 € pour les deux, aller et retour (montant donné par Pierre-Yves)
-  L.push({ cle: "trains-achetes", cat: "Trains", date: "2026-12-14", libelle: "OUIGO return for 2: Rennes 1:30 pm → Paris-Montparnasse 2:58 pm (Mon 14) and Paris-Montparnasse 3:44 pm → Rennes 5:17 pm (Wed 16)", detail: "Booking reference in the SNCF Connect app, bought on 18 Nov 2026: €142 for the two of you, out and back, including an extra bag on the way out (€5) and a folded bike in a cover on the way back (€5)", min: 142, max: 142, statut: "reel" });
-  L.push({ cle: "hotel", cat: "Accommodation", date: "2026-12-14", libelle: "Maison Axel Opéra (3★), 2 nights, 1 room (14 → 16 Dec)", detail: "15 rue de Montyon, 75009. Booked on Booking.com, number in the Booking.com app: €285.66 + tourist tax €22.12 (€5.53 × 2 people × 2 nights); Booking charges the card automatically", min: 307.78, max: 307.78, statut: "reel" });
+  L.push({ cle: "trains-achetes", cat: "Trains", date: "2026-12-14", libelle: "OUIGO return for 2: Rennes 1:30 pm → Paris-Montparnasse 2:58 pm (Mon 14) and Paris-Montparnasse 3:44 pm → Rennes 5:17 pm (Wed 16)", detail: "OUIGO booking (code in My tickets), bought on 18 Nov 2026: €142 for the two of you, out and back, including an extra bag on the way out (€5) and a folded bike in a cover on the way back (€5)", min: 142, max: 142, statut: "reel" });
+  L.push({ cle: "hotel", cat: "Accommodation", date: "2026-12-14", libelle: "Maison Axel Opéra (3★), 2 nights, 1 room (14 → 16 Dec)", detail: "15 rue de Montyon, 75009. Booked on Booking.com (number in My tickets): €285.66 + tourist tax €22.12 (€5.53 × 2 people × 2 nights); Booking charges the card automatically", min: 307.78, max: 307.78, statut: "reel" });
   const t = formulesTransport();
   if (modeTrajet() === "taxi") {
     const taxi = JOURS_SEJOUR.reduce((s, k) => s + trajetsDuJour(k, "taxi").reduce((a, e) => a + e.tr.taxiEur, 0), 0);
@@ -4741,7 +4970,7 @@ function lignesBudget() {
   JOURS_SEJOUR.forEach(k => listeJour(k).forEach(l => {
     const p = prixLieu(l);
     L.push({ cle: "lieu-" + l.id, cat: lieuxRepas(l) ? "Restaurants and cafés" : "Activities and visits", date: DATES_SEJOUR[k], libelle: l.nom,
-      ...p, ...(l.id === "l20" ? { min: 78, max: 78, statut: "reel", detail: "2 night tickets bought (Mon 14, 9 pm → 2 am), order C5733E2475677O539229, €39 each" } : { detail: p.detail }) });
+      ...p, ...(l.id === "l20" ? { min: 78, max: 78, statut: "reel", detail: "2 night tickets bought (Mon 14, 9 pm → 2 am) on Weezevent, €39 each" } : { detail: p.detail }) });
   }));
   return L;
 }
@@ -4775,7 +5004,8 @@ function rendreDepenses() {
       <div class="principal"><b>${fourchette(T.min, T.max, T.ouvert)}</b><span>Trip budget for two${T.verifier ? `, plus ${T.verifier} item${T.verifier !== 1 ? "s" : ""} to be checked` : ""}</span></div>
       <div><b>${eur(T.confirme)}</b><span>Confirmed prices (found)</span></div>
       <div><b>${fourchette(T.estMin, T.estMax, T.ouvert)}</b><span>Estimated</span></div>
-      <div><b>${eur(T.reel + T.ajouts)}</b><span>Spent (actual amounts entered)</span></div>
+      <div class="principal"><b>${eur(T.reel + T.ajouts)}</b><span>Already paid (trains, hotel, ice rink and amounts you entered)</span></div>
+      <div><b>${fourchette(T.min - T.reel - T.ajouts, T.max - T.reel - T.ajouts, T.ouvert)}</b><span>Still to spend (estimate)</span></div>
     </div>
     <div class="dep-bloc"><h3>Detailed budget</h3><p class="aide">The budget follows your itinerary: add or remove a place and it updates. After the trip, type the actual amount of an item: it replaces the estimate.</p>
     <div style="overflow-x:auto"><table class="dep-table"><thead><tr><th>Item</th><th>Status</th><th class="mt">Planned for two</th><th class="mt">Actual</th></tr></thead><tbody>
@@ -4784,7 +5014,7 @@ function rendreDepenses() {
         return `<tr><td>${x.cle.startsWith("lieu-") ? `<button type="button" class="nom-lien" data-fiche="${x.cle.slice(5)}">${esc(x.libelle)}</button>` : esc(x.libelle)}${x.date ? ` <span class="meta">· ${dateCourte(x.date)}</span>` : ""}<small>${esc(p.detail)}</small></td>
           <td><span class="statut ${x.statut === "verifier" ? "verifier" : x.statut}">${STATUTS[x.statut]}</span></td>
           <td class="mt">${p.min == null ? "—" : fourchette(p.min, p.max ?? p.min, p.max == null)}</td>
-          <td class="mt"><input type="number" min="0" step="0.01" inputmode="decimal" data-reel="${x.cle}" value="${typeof depenses.saisies[x.cle] === "number" ? depenses.saisies[x.cle] : ""}" placeholder="—" aria-label="Actual amount: ${esc(x.libelle)}"></td></tr>`; }).join(""); }).join("")}
+          <td class="mt">${x.statut === "reel" && p.statut === "reel" && typeof depenses.saisies[x.cle] !== "number" ? `<b class="paye">${eur(x.min)}</b><small>paid ✓</small>` : `<input type="number" min="0" step="0.01" inputmode="decimal" data-reel="${x.cle}" value="${typeof depenses.saisies[x.cle] === "number" ? depenses.saisies[x.cle] : ""}" placeholder="—" aria-label="Actual amount: ${esc(x.libelle)}">`}</td></tr>`; }).join(""); }).join("")}
     </tbody></table></div></div>
 
     <div class="dep-bloc" id="dep-tickets"><h3>Metro tickets: paying the least</h3>
@@ -4924,4 +5154,210 @@ rendreCarnet();
 suivreTheme();
 lireHash();
 afficherVue();
+</script>
+<!-- Onglet « On the spot » de l'app iPhone (ajouté par construire_app.py) : checklist des lieux choisis,
+     position en direct, distance et direction de chaque lieu, et lieux les plus proches. -->
+<button type="button" id="sp-ouvrir" aria-label="On the spot: my checklist and places near me"><span aria-hidden="true">➤</span><b>On the spot</b></button>
+<div id="sp" hidden role="dialog" aria-modal="true" aria-labelledby="sp-titre">
+  <div class="sp-tete">
+    <h2 id="sp-titre">On the spot</h2>
+    <button type="button" id="sp-fermer" aria-label="Close">✕</button>
+  </div>
+  <div class="sp-onglets" role="tablist">
+    <button type="button" role="tab" data-sp-vue="liste" aria-selected="true">My checklist</button>
+    <button type="button" role="tab" data-sp-vue="pres" aria-selected="false">Near me</button>
+  </div>
+  <p id="sp-pos" class="sp-pos"></p>
+  <div id="sp-corps"></div>
+</div>
+<style>
+#sp-ouvrir { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); z-index: 35;
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; border: 0; border-radius: 999px; background: var(--email, #1f4c8f); color: #fff;
+  font: 600 .9rem/1 Jost, system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+#sp-ouvrir span { display: inline-block; transform: rotate(-45deg); font-size: 1rem; }
+@media (min-width: 981px) { #sp-ouvrir { bottom: 24px; } }
+#sp { position: fixed; inset: 0; z-index: 60; background: var(--papier, #f1f3f2); color: var(--encre, #1b2329); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 30px) max(16px, env(safe-area-inset-left, 0px));
+  font-family: Jost, system-ui, sans-serif; }
+#sp[hidden] { display: none; }
+.sp-tete { display: flex; justify-content: space-between; align-items: center; }
+.sp-tete h2 { font-family: "Bodoni Moda", Georgia, serif; font-weight: 500; font-size: 1.7rem; margin: 6px 0; }
+#sp-fermer { border: 0; background: none; font-size: 1.4rem; padding: 8px 4px 8px 16px; color: inherit; }
+.sp-onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--zinc-clair, #dde2e5); padding: 4px; border-radius: 10px; margin: 6px 0 10px; }
+.sp-onglets button { border: 0; border-radius: 7px; padding: 9px 4px; background: none; font: 500 .92rem Jost, system-ui, sans-serif; color: inherit; }
+.sp-onglets button[aria-selected="true"] { background: var(--carte, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.sp-pos { font-size: .82rem; color: var(--muted, #56636c); margin: 0 0 10px; }
+.sp-pos button { font: inherit; color: var(--email, #1f4c8f); background: none; border: 0; padding: 0; text-decoration: underline; }
+.sp-jour { font: 600 .74rem Jost, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--laiton, #9a7429); margin: 18px 0 6px; }
+.sp-avance { font-size: .9rem; margin: 0 0 4px; }
+.sp-barre { height: 6px; border-radius: 3px; background: var(--zinc-clair, #dde2e5); overflow: hidden; margin-bottom: 6px; }
+.sp-barre i { display: block; height: 100%; background: var(--laiton-vif, #d6a84e); }
+.sp-liste { list-style: none; margin: 0; padding: 0; }
+.sp-liste li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 54px; gap: 10px; align-items: center; background: var(--carte, #fff);
+  border: 1px solid var(--ligne, rgba(27,35,41,.12)); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.sp-liste li.fait { opacity: .5; }
+.sp-liste li.fait .sp-nom { text-decoration: line-through; }
+.sp-liste li.proche { border-color: var(--laiton-vif, #d6a84e); box-shadow: 0 0 0 2px rgba(214,168,78,.35); }
+.sp-liste input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--cadre, #2d5a4c); margin: 0; }
+.sp-nom { font-weight: 600; font-size: .98rem; line-height: 1.25; }
+.sp-meta { font-size: .78rem; color: var(--muted, #56636c); margin-top: 2px; }
+.sp-actions { display: flex; gap: 12px; margin-top: 6px; font-size: .8rem; }
+.sp-actions a, .sp-actions button { color: var(--email, #1f4c8f); background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; }
+.sp-dir { text-align: center; font-size: .78rem; font-weight: 600; line-height: 1.2; }
+.sp-fleche { display: block; width: 30px; height: 30px; margin: 0 auto 2px; transition: transform .25s ease; }
+.sp-badge { display: inline-block; font-size: .66rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px;
+  background: var(--laiton-vif, #d6a84e); color: #131f2a; margin-left: 6px; vertical-align: 2px; }
+.sp-vide { color: var(--muted, #56636c); font-size: .92rem; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #sp { background: #10181f; color: #e8ecef; }
+  :root:not([data-theme="light"]) .sp-liste li { background: #1a252e; border-color: rgba(255,255,255,.1); }
+  :root:not([data-theme="light"]) .sp-onglets { background: #22303b; } :root:not([data-theme="light"]) .sp-onglets button[aria-selected="true"] { background: #33444f; } }
+</style>
+<script>
+(function () {
+  if (typeof LIEUX === "undefined" || typeof etat === "undefined") return;
+  var panneau = document.getElementById("sp"), corps = document.getElementById("sp-corps"), ligne = document.getElementById("sp-pos");
+  var vue = "liste", moi = null, cap = null, suivi = null, boussole = false;
+  var JOURS_SP = { lun: "Monday 14", mar: "Tuesday 15", mer: "Wednesday 16", ap: "Not placed yet" };
+  var echap = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var pos = function (id) { try { return positionDe(id); } catch (e) { return null; } };
+  var rad = Math.PI / 180;
+  function distance(a, b) { // km, à vol d'oiseau
+    var dl = (b.lat - a.lat) * rad, dn = (b.lon - a.lon) * rad;
+    var h = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dn / 2) * Math.sin(dn / 2);
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+  function azimut(a, b) {
+    var y = Math.sin((b.lon - a.lon) * rad) * Math.cos(b.lat * rad);
+    var x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad) - Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos((b.lon - a.lon) * rad);
+    return (Math.atan2(y, x) / rad + 360) % 360;
+  }
+  var POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  function texteDistance(km) { return km < 1 ? Math.round(km * 1000 / 10) * 10 + " m" : km.toFixed(1) + " km"; }
+  function aPied(km) { var m = Math.max(1, Math.round(km * 1.3 / 4.5 * 60)); return m < 60 ? m + " min walk" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " walk"; }
+  function fait(id) { return !!(typeof depenses !== "undefined" && depenses.visites && depenses.visites[id]); }
+  function cocher(id, oui) {
+    if (typeof depenses === "undefined") return;
+    depenses.visites = depenses.visites || {};
+    if (oui) depenses.visites[id] = true; else delete depenses.visites[id];
+    try { sauverDepenses(); } catch (e) {}
+    try { if (typeof rendreDepenses === "function") rendreDepenses(); } catch (e) {}
+  }
+  function direction(p) {
+    if (!moi || !p) return '<div class="sp-dir">—</div>';
+    var km = distance(moi, p), az = azimut(moi, p), rot = cap == null ? az : az - cap;
+    return '<div class="sp-dir"><svg class="sp-fleche" data-az="' + az.toFixed(1) + '" viewBox="0 0 24 24" style="transform:rotate(' + rot.toFixed(0) + 'deg)" aria-hidden="true">' +
+      '<path d="M12 2 L19 21 L12 17 L5 21 Z" fill="currentColor"/></svg>' + texteDistance(km) +
+      (cap == null ? '<br><span style="font-weight:400">' + POINTS[Math.round(az / 45) % 8] + "</span>" : "") + "</div>";
+  }
+  function ligneLieu(l, opts) {
+    var p = pos(l.id), f = fait(l.id), km = moi && p ? distance(moi, p) : null;
+    var plan = p ? '<a href="https://maps.apple.com/?daddr=' + p.lat + "," + p.lon + '&dirflg=w" target="_blank" rel="noopener">Directions</a>' : "";
+    return '<li class="' + (f ? "fait" : "") + (opts.proche ? " proche" : "") + '">' +
+      '<input type="checkbox" data-sp-fait="' + l.id + '"' + (f ? " checked" : "") + ' aria-label="Done: ' + echap(l.nom) + '">' +
+      "<div><div class=\"sp-nom\">" + echap(l.nom) + (opts.badge ? '<span class="sp-badge">' + opts.badge + "</span>" : "") + "</div>" +
+      '<div class="sp-meta">' + echap([l.type, l.quartier || l.arr].filter(Boolean).join(" · ")) + (km != null ? " · " + aPied(km) : "") + "</div>" +
+      '<div class="sp-actions">' + plan + '<button type="button" data-sp-fiche="' + l.id + '">Details</button></div></div>' +
+      direction(p) + "</li>";
+  }
+  function rendre() {
+    var html = "";
+    if (vue === "liste") {
+      var sel = (etat.selection || []).filter(function (x) { return parId[x.id]; });
+      if (!sel.length) { corps.innerHTML = '<p class="sp-vide">Your notebook is empty. Pick places in the app first, they will show here as a checklist.</p>'; return; }
+      var n = sel.filter(function (x) { return fait(x.id); }).length;
+      html += '<p class="sp-avance">' + n + " of " + sel.length + " done</p><div class=\"sp-barre\"><i style=\"width:" + Math.round(n / sel.length * 100) + '%"></i></div>';
+      var restants = sel.filter(function (x) { return !fait(x.id) && pos(x.id); }), plusProche = null;
+      if (moi && restants.length) plusProche = restants.reduce(function (a, b) { return distance(moi, pos(a.id)) <= distance(moi, pos(b.id)) ? a : b; }).id;
+      ["lun", "mar", "mer", "ap"].forEach(function (j) {
+        var du = sel.filter(function (x) { return (x.day || "ap") === j; });
+        if (!du.length) return;
+        du.sort(function (a, b) { return fait(a.id) - fait(b.id); });
+        html += '<h3 class="sp-jour">' + JOURS_SP[j] + '</h3><ul class="sp-liste">' + du.map(function (x) {
+          var l = parId[x.id];
+          return ligneLieu(l, { proche: x.id === plusProche, badge: x.id === plusProche ? "Nearest" : (x.niveau === "must" ? "Must-do" : "") });
+        }).join("") + "</ul>";
+      });
+    } else {
+      if (!moi) { corps.innerHTML = '<p class="sp-vide">Waiting for your location to sort the places around you…</p>'; return; }
+      var dans = {}; (etat.selection || []).forEach(function (x) { dans[x.id] = true; });
+      var tous = LIEUX.filter(function (l) { return pos(l.id); }).map(function (l) { return { l: l, km: distance(moi, pos(l.id)) }; })
+        .sort(function (a, b) { return a.km - b.km; }).slice(0, 25);
+      html += '<ul class="sp-liste">' + tous.map(function (t) { return ligneLieu(t.l, { badge: dans[t.l.id] ? "In notebook" : "" }); }).join("") + "</ul>";
+      html += '<p class="sp-vide">The 25 closest places from the whole list. Distances are as the crow flies, walking times are estimates.</p>';
+    }
+    corps.innerHTML = html;
+  }
+  function tournerFleches() { // la boussole bouge souvent : on ne tourne que les flèches
+    if (cap == null) return;
+    corps.querySelectorAll(".sp-fleche").forEach(function (f) { f.style.transform = "rotate(" + (parseFloat(f.dataset.az) - cap).toFixed(0) + "deg)"; });
+  }
+  function texteLigne(msg) {
+    ligne.innerHTML = msg + (boussole || !window.DeviceOrientationEvent ? "" : ' · <button type="button" id="sp-boussole">Point arrows with the compass</button>');
+  }
+  function demarrer() {
+    if (suivi != null || !navigator.geolocation) { if (!navigator.geolocation) texteLigne("Location is not available on this device."); return; }
+    texteLigne("Finding your location…");
+    suivi = navigator.geolocation.watchPosition(function (p) {
+      var premier = !moi; moi = { lat: p.coords.latitude, lon: p.coords.longitude };
+      texteLigne("Location found (± " + Math.round(p.coords.accuracy) + " m)." + (cap == null ? " Arrows point north-up." : ""));
+      if (premier || !panneau.hidden) rendre();
+    }, function (e) {
+      texteLigne(e.code === 1 ? "Location refused. To allow it: Settings › Privacy & Security › Location Services › Safari Websites › While Using." : "Location unavailable for now.");
+      suivi = null;
+    }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+  }
+  function ecouterBoussole() {
+    window.addEventListener("deviceorientation", function (e) {
+      var h = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute && e.alpha != null ? 360 - e.alpha : null);
+      if (h == null) return;
+      var premier = cap == null; cap = h; boussole = true;
+      if (premier) rendre(); else tournerFleches();
+    });
+  }
+  document.getElementById("sp-ouvrir").addEventListener("click", function () {
+    panneau.hidden = false; document.documentElement.style.overflow = "hidden"; rendre(); demarrer();
+  });
+  document.getElementById("sp-fermer").addEventListener("click", function () { panneau.hidden = true; document.documentElement.style.overflow = ""; });
+  panneau.addEventListener("click", function (e) {
+    var o = e.target.closest("[data-sp-vue]");
+    if (o) { vue = o.dataset.spVue; panneau.querySelectorAll("[data-sp-vue]").forEach(function (b) { b.setAttribute("aria-selected", b === o); }); rendre(); return; }
+    var f = e.target.closest("[data-sp-fiche]");
+    if (f) { panneau.hidden = true; document.documentElement.style.overflow = ""; location.hash = "#lieu-" + f.dataset.spFiche; return; }
+    if (e.target.id === "sp-boussole") {
+      var D = window.DeviceOrientationEvent;
+      if (D && typeof D.requestPermission === "function") D.requestPermission().then(function (r) { if (r === "granted") ecouterBoussole(); }).catch(function () {});
+      else ecouterBoussole();
+      boussole = true; e.target.remove();
+    }
+  });
+  panneau.addEventListener("change", function (e) {
+    var c = e.target.closest("[data-sp-fait]");
+    if (c) { cocher(c.dataset.spFait, c.checked); setTimeout(rendre, 250); }
+  });
+})();
+</script>
+<script>
+/* Correctif iPhone (6/11) : Safari ignore parfois aspect-ratio sur un élément de grille étiré dont le seul
+   contenu est un SVG en position absolue (cartes d'itinéraire, de balade, « Around me »…) : la boîte reste à
+   0 px de haut et la carte n'apparaît pas. On donne alors la hauteur à la main, d'après le ratio prévu. */
+(function () {
+  var SEL = ".itin-carte, .circ-carte, .zc";
+  function regler() {
+    document.querySelectorAll(SEL).forEach(function (el) {
+      var ar = getComputedStyle(el).aspectRatio, m = /([\d.]+)\s*(?:\/\s*([\d.]+))?/.exec(ar || "");
+      if (!m || ar === "auto") { if (el.dataset.hauteurIos) { el.style.height = ""; delete el.dataset.hauteurIos; } return; }
+      var r = parseFloat(m[1]) / (m[2] ? parseFloat(m[2]) : 1), w = el.getBoundingClientRect().width;
+      if (!w && el.offsetParent) w = el.parentElement.getBoundingClientRect().width;
+      if (!r || !w) return;
+      var voulu = Math.round(w / r);
+      if (el.dataset.hauteurIos || Math.abs(el.clientHeight - voulu) > 4) { el.style.height = voulu + "px"; el.dataset.hauteurIos = "1"; }
+    });
+  }
+  var attente = null;
+  function plusTard() { if (!attente) attente = requestAnimationFrame(function () { attente = null; regler(); }); }
+  new MutationObserver(plusTard).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", plusTard);
+  window.addEventListener("orientationchange", plusTard);
+  plusTard();
+})();
 </script>
